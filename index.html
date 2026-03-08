@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>摸鱼切屏王</title>
+  <style>
+    :root {
+      --bg-1: #fff8e8;
+      --bg-2: #ffe1c7;
+      --ink: #1f2937;
+      --accent: #ff6b35;
+      --work: #2f80ed;
+      --joy: #14b8a6;
+      --danger: #ef4444;
+      --safe: #16a34a;
+      --card: rgba(255, 255, 255, 0.92);
+      --shadow: 0 14px 32px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(160vw 90vh at 100% -20%, #ffdcbf 0%, transparent 60%),
+        radial-gradient(90vw 70vh at -20% 120%, #ffc8d8 0%, transparent 60%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2));
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 14px 10px 24px;
+    }
+
+    .app {
+      width: min(440px, 100%);
+      position: relative;
+      animation: rise 420ms ease-out;
+    }
+
+    .title {
+      margin: 0 0 8px;
+      font-size: 1.7rem;
+      letter-spacing: 0.02em;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      opacity: 0.78;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat {
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+      border: 1px solid #f5f5f5;
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      opacity: 0.66;
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-weight: 800;
+      font-size: 1.16rem;
+      line-height: 1;
+    }
+
+    .scene {
+      position: relative;
+      border-radius: 16px;
+      min-height: 180px;
+      padding: 16px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      color: #fff;
+      transition: background 180ms linear, transform 140ms ease;
+    }
+
+    .scene.mode-work {
+      background: linear-gradient(145deg, #317cf1, #235fc9);
+    }
+
+    .scene.mode-fish {
+      background: linear-gradient(145deg, #0ca678, #13b08d);
+    }
+
+    .scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(90% 70% at 50% 50%, rgba(255, 255, 255, 0.26), transparent 70%);
+      pointer-events: none;
+    }
+
+    .scene.warn {
+      animation: shake 220ms linear infinite;
+      box-shadow: 0 0 0 2px rgba(255, 87, 87, 0.8), inset 0 0 30px rgba(255, 120, 120, 0.48);
+    }
+
+    .scene-main {
+      font-size: 1.58rem;
+      font-weight: 800;
+      margin-top: 6px;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    .scene-sub {
+      font-size: 0.95rem;
+      opacity: 0.93;
+      min-height: 1.25rem;
+    }
+
+    .event-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .danger-indicator {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      font-size: 1.6rem;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+
+    .scene.warn .danger-indicator,
+    .scene.raid .danger-indicator {
+      opacity: 1;
+      transform: scale(1);
+      animation: blink 380ms steps(1, end) infinite;
+    }
+
+    .bars {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .bar-line {
+      display: grid;
+      grid-template-columns: 72px 1fr 44px;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+
+    .bar-wrap {
+      height: 10px;
+      background: #f2f2f2;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      transition: width 140ms linear;
+    }
+
+    .bar-work { background: linear-gradient(90deg, #6caeff, #3475e4); }
+    .bar-joy { background: linear-gradient(90deg, #31d4bc, #139f88); }
+    .bar-sus { background: linear-gradient(90deg, #ffa1a1, #ff5454); }
+
+    .ticker {
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #ededed;
+      padding: 10px;
+      font-size: 0.9rem;
+      min-height: 44px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+    }
+
+    .controls {
+      display: grid;
+      gap: 10px;
+    }
+
+    .hold-btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 12px;
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #fff;
+      background: linear-gradient(135deg, #173f8a, #317cf1);
+      box-shadow: 0 8px 16px rgba(45, 92, 176, 0.26);
+      touch-action: none;
+    }
+
+    .hold-btn:active,
+    .hold-btn.holding {
+      transform: translateY(1px) scale(0.995);
+      filter: saturate(1.2);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      background: #fff;
+      color: #232323;
+      border: 1px solid #ececec;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #ff8a3d, #ff5f4a);
+      color: #fff;
+      border: 0;
+      box-shadow: 0 8px 14px rgba(255, 106, 70, 0.28);
+    }
+
+    .tip {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      opacity: 0.68;
+      text-align: center;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: flex-end;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      background: #fff;
+      border-radius: 18px 18px 0 0;
+      padding: 16px 14px 18px;
+      animation: up 180ms ease-out;
+    }
+
+    .sheet h2 {
+      margin: 0 0 8px;
+      font-size: 1.28rem;
+    }
+
+    .result-line {
+      font-size: 0.94rem;
+      margin-bottom: 6px;
+    }
+
+    .share-box {
+      margin: 10px 0;
+      border: 1px dashed #d6d6d6;
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 0.84rem;
+      background: #fafafa;
+      white-space: pre-wrap;
+      line-height: 1.4;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(30px);
+      background: rgba(17, 24, 39, 0.88);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 160ms ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pulse {
+      animation: pulse 560ms ease;
+    }
+
+    @keyframes blink {
+      0%, 50%, 100% { opacity: 1; }
+      51%, 99% { opacity: 0.2; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-1px, 0); }
+      40% { transform: translate(1px, 1px); }
+      60% { transform: translate(-1px, -1px); }
+      80% { transform: translate(1px, 0); }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes up {
+      from { transform: translateY(20px); }
+      to { transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1 class="title">摸鱼切屏王</h1>
+    <p class="subtitle">按住装工作，松手偷摸鱼。老板随时探头，慢一拍就社死。</p>
+
+    <section class="panel">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">分数</div>
+          <div id="score" class="stat-value">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">存活</div>
+          <div id="survive" class="stat-value">0.0s</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">最高分</div>
+          <div id="best" class="stat-value">0</div>
+        </div>
+      </div>
+
+      <div id="scene" class="scene mode-work">
+        <span id="eventTag" class="event-tag">待机中</span>
+        <span class="danger-indicator">⚠️</span>
+        <div id="sceneMain" class="scene-main">准备开工</div>
+        <div id="sceneSub" class="scene-sub">按住下方按钮进入工作模式</div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-line">
+          <span>工作进度</span>
+          <div class="bar-wrap"><div id="barWork" class="bar bar-work"></div></div>
+          <span id="vWork">80</span>
+        </div>
+        <div class="bar-line">
+          <span>快乐值</span>
+          <div class="bar-wrap"><div id="barJoy" class="bar bar-joy"></div></div>
+          <span id="vJoy">70</span>
+        </div>
+        <div class="bar-line">
+          <span>老板怀疑</span>
+          <div class="bar-wrap"><div id="barSus" class="bar bar-sus"></div></div>
+          <span id="vSus">20</span>
+        </div>
+      </div>
+
+      <div id="ticker" class="ticker">点击开始，冲击群聊装杯榜。</div>
+
+      <div class="controls">
+        <button id="holdBtn" class="hold-btn" type="button">按住装工作</button>
+        <div class="row">
+          <button id="startBtn" class="btn primary" type="button">开始挑战</button>
+          <button id="restartBtn" class="btn" type="button">重开一局</button>
+        </div>
+      </div>
+      <div class="tip">节奏会越来越快，别在“看起来安全”的时候贪太久。</div>
+    </section>
+
+    <section id="overlay" class="overlay">
+      <div class="sheet">
+        <h2 id="resultTitle">挑战结束</h2>
+        <div id="resultReason" class="result-line"></div>
+        <div id="resultData" class="result-line"></div>
+        <div id="shareText" class="share-box"></div>
+        <div class="row">
+          <button id="copyBtn" class="btn primary" type="button">一键复制战绩</button>
+          <button id="closeBtn" class="btn" type="button">收起</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">已复制</div>
+
+  <script>
+    (function () {
+      var storageKey = "fish-switch-king-best-v1";
+
+      var state = {
+        running: false,
+        holding: false,
+        score: 0,
+        surviveTime: 0,
+        work: 80,
+        joy: 70,
+        suspicion: 18,
+        intensity: 1,
+        safeStreak: 0,
+        combo: 0,
+        event: { type: "idle", name: "待机中", endsAt: 0 },
+        nextEventAt: 0,
+        failReason: "",
+        title: "",
+        shareText: "",
+        lastTick: 0,
+        best: 0,
+        msg: "点击开始，冲击群聊装杯榜。"
+      };
+
+      var el = {
+        score: document.getElementById("score"),
+        survive: document.getElementById("survive"),
+        best: document.getElementById("best"),
+        scene: document.getElementById("scene"),
+        sceneMain: document.getElementById("sceneMain"),
+        sceneSub: document.getElementById("sceneSub"),
+        eventTag: document.getElementById("eventTag"),
+        barWork: document.getElementById("barWork"),
+        barJoy: document.getElementById("barJoy"),
+        barSus: document.getElementById("barSus"),
+        vWork: document.getElementById("vWork"),
+        vJoy: document.getElementById("vJoy"),
+        vSus: document.getElementById("vSus"),
+        ticker: document.getElementById("ticker"),
+        holdBtn: document.getElementById("holdBtn"),
+        startBtn: document.getElementById("startBtn"),
+        restartBtn: document.getElementById("restartBtn"),
+        overlay: document.getElementById("overlay"),
+        resultTitle: document.getElementById("resultTitle"),
+        resultReason: document.getElementById("resultReason"),
+        resultData: document.getElementById("resultData"),
+        shareText: document.getElementById("shareText"),
+        copyBtn: document.getElementById("copyBtn"),
+        closeBtn: document.getElementById("closeBtn"),
+        toast: document.getElementById("toast")
+      };
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function randomBetween(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function readBest() {
+        var val = Number(window.localStorage.getItem(storageKey));
+        if (!Number.isFinite(val) || val < 0) {
+          val = 0;
+        }
+        state.best = Math.floor(val);
+      }
+
+      function saveBest(nextBest) {
+        state.best = Math.floor(nextBest);
+        window.localStorage.setItem(storageKey, String(state.best));
+      }
+
+      function formatTime(sec) {
+        return sec.toFixed(1) + "s";
+      }
+
+      function eventCopy(eventType) {
+        if (eventType === "patrol") {
+          return { name: "正常巡逻", msg: "老板在附近晃，动作别太大。", scene: "别被盯上" };
+        }
+        if (eventType === "raid") {
+          return { name: "老板突袭", msg: "老板突然探头！立刻装工作！", scene: "切屏！切屏！" };
+        }
+        if (eventType === "urgent") {
+          return { name: "紧急任务", msg: "群里催交付，必须顶住工作。", scene: "DDL 正在追你" };
+        }
+        if (eventType === "tempt") {
+          var tempts = ["外卖到楼下", "群聊炸锅", "办公室八卦", "热搜更新了"];
+          var t = tempts[Math.floor(Math.random() * tempts.length)];
+          return { name: t, msg: t + "，摸一下就很爽。", scene: "摸鱼诱惑拉满" };
+        }
+        return { name: "假安全区", msg: "暂时没人管你，再贪一秒？", scene: "风平浪静" };
+      }
+
+      function pickEvent(intensity) {
+        var roll = Math.random();
+        var raidWeight = clamp(0.14 + (intensity - 1) * 0.08, 0.14, 0.32);
+        var urgentWeight = clamp(0.2 + (intensity - 1) * 0.06, 0.2, 0.34);
+        var temptWeight = 0.22;
+        var patrolWeight = 0.2;
+        var calmWeight = clamp(1 - raidWeight - urgentWeight - temptWeight - patrolWeight, 0.1, 0.32);
+
+        if (roll < raidWeight) return "raid";
+        roll -= raidWeight;
+        if (roll < urgentWeight) return "urgent";
+        roll -= urgentWeight;
+        if (roll < temptWeight) return "tempt";
+        roll -= temptWeight;
+        if (roll < patrolWeight) return "patrol";
+        return "calm";
+      }
+
+      function scheduleNextEvent(now) {
+        var gap = randomBetween(2.8, 4.1) / state.intensity;
+        state.nextEventAt = now + gap;
+      }
+
+      function spawnEvent(now) {
+        var type = pickEvent(state.intensity);
+        var meta = eventCopy(type);
+        var base = { patrol: 3.2, raid: 1.8, urgent: 4.4, tempt: 4.3, calm: 3.8 };
+        var duration = (base[type] || 3.6) / Math.pow(state.intensity, 0.2);
+
+        state.event = {
+          type: type,
+          name: meta.name,
+          msg: meta.msg,
+          scene: meta.scene,
+          endsAt: now + duration
+        };
+
+        if (type === "calm") {
+          state.safeStreak += 1;
+          state.msg = "连续安全区 x" + state.safeStreak + "，容易上头。";
+        } else {
+          state.safeStreak = 0;
+          state.msg = meta.msg;
+        }
+
+        if (type === "raid") {
+          state.combo = 0;
+        }
+
+        scheduleNextEvent(now + duration * 0.2);
+      }
+
+      function applyCoreChange(dt) {
+        var factor = state.intensity;
+
+        if (state.holding) {
+          state.work += dt * (7.3 + factor * 0.5);
+          state.joy -= dt * (4.5 + factor * 0.8);
+          state.suspicion -= dt * (6.2 - factor * 0.6);
+          state.score += dt * (7 + factor);
+        } else {
+          state.work -= dt * (5.8 + factor * 1.1);
+          state.joy += dt * (6.1 + factor * 0.6);
+          state.suspicion += dt * (4.8 + factor * 1.0);
+          state.score += dt * (6.4 + factor * 0.9);
+        }
+
+        if (state.work > 45 && state.work < 88 && state.joy > 28 && state.joy < 84) {
+          state.score += dt * 5.8;
+        }
+      }
+
+      function applyEventEffect(dt) {
+        var e = state.event.type;
+        var f = state.intensity;
+
+        if (e === "patrol") {
+          state.suspicion += state.holding ? dt * 0.5 : dt * (4 + f * 0.9);
+          if (!state.holding) {
+            state.score += dt * 1.8;
+          }
+          return;
+        }
+
+        if (e === "raid") {
+          if (state.holding) {
+            state.suspicion -= dt * (8.5 + f * 1.3);
+            state.score += dt * 15;
+          } else {
+            state.suspicion += dt * (26 + f * 10);
+            state.score -= dt * 6;
+          }
+          return;
+        }
+
+        if (e === "urgent") {
+          if (state.holding) {
+            state.work += dt * (8.5 + f * 1.2);
+            state.score += dt * 9.8;
+            state.combo += dt * 0.9;
+          } else {
+            state.work -= dt * (13 + f * 2.6);
+            state.suspicion += dt * (7 + f * 1.2);
+            state.combo = Math.max(0, state.combo - dt * 1.4);
+          }
+          return;
+        }
+
+        if (e === "tempt") {
+          if (state.holding) {
+            state.joy -= dt * (6.3 + f * 1.1);
+            state.combo = Math.max(0, state.combo - dt * 0.8);
+          } else {
+            state.joy += dt * (12.4 + f * 1.4);
+            state.score += dt * 8.4;
+            state.combo += dt * 0.7;
+          }
+          return;
+        }
+
+        if (e === "calm") {
+          state.score += dt * (2 + state.safeStreak * 0.9);
+        }
+      }
+
+      function updateScene() {
+        var modeWork = state.holding;
+        el.scene.classList.remove("mode-work", "mode-fish", "warn", "raid", "pulse");
+        el.scene.classList.add(modeWork ? "mode-work" : "mode-fish");
+
+        var e = state.event.type;
+        var inDanger = e === "raid" || (e === "urgent" && !state.holding) || state.suspicion > 76;
+        if (inDanger) {
+          el.scene.classList.add("warn");
+        }
+        if (e === "raid") {
+          el.scene.classList.add("raid", "pulse");
+        }
+
+        var mainText = modeWork ? "你在疯狂敲键盘" : "你在偷偷刷群聊";
+        var subText = modeWork ? "长按中：工作伪装稳住" : "已松手：快乐上涨但风险变高";
+
+        if (e === "raid") {
+          mainText = "老板探头！！！";
+          subText = modeWork ? "装得很像，先混过去了" : "还在摸鱼？危险爆表";
+        } else if (e === "urgent") {
+          mainText = modeWork ? "紧急任务处理中" : "任务在燃烧，你还在摸鱼";
+          subText = state.event.msg;
+        } else if (e === "tempt") {
+          mainText = modeWork ? "诱惑来了但你忍住了" : "摸鱼快感拉满";
+          subText = state.event.msg;
+        } else if (e === "patrol") {
+          mainText = modeWork ? "老板在附近，你稳住了" : "老板在巡逻，别太放肆";
+          subText = state.event.msg;
+        } else if (e === "calm") {
+          mainText = modeWork ? "表面平静，继续演" : "看起来安全，正适合偷摸";
+          subText = state.event.msg;
+        }
+
+        el.sceneMain.textContent = mainText;
+        el.sceneSub.textContent = subText;
+      }
+
+      function applyBounds() {
+        state.work = clamp(state.work, 0, 100);
+        state.joy = clamp(state.joy, 0, 100);
+        state.suspicion = clamp(state.suspicion, 0, 100);
+
+        if (state.work <= 0) {
+          failGame("工作进度崩盘，项目炸了");
+          return;
+        }
+        if (state.joy <= 0) {
+          failGame("快乐值清零，人已麻木");
+          return;
+        }
+        if (state.suspicion >= 100) {
+          failGame("老板当场抓包，社死现场");
+        }
+      }
+
+      function awardTitle() {
+        var t = state.surviveTime;
+        var s = Math.floor(state.score);
+        if (state.failReason.indexOf("抓包") !== -1) return "切屏手残王";
+        if (t > 85 && s > 1150) return "工位伪装艺术家";
+        if (state.work > 75 && state.joy > 55) return "双线端水大师";
+        if (state.joy > 80) return "快乐偷感天才";
+        if (state.work > 90) return "过劳战神";
+        if (t < 25) return "实习摸鱼仔";
+        return "办公室潜行者";
+      }
+
+      function buildShareText() {
+        var secs = state.surviveTime.toFixed(1);
+        var score = Math.floor(state.score);
+        return "【摸鱼切屏王】\n" +
+          "称号：" + state.title + "\n" +
+          "战绩：" + score + " 分，苟了 " + secs + " 秒\n" +
+          "死因：" + state.failReason + "\n" +
+          "你敢来一局吗？";
+      }
+
+      function showToast(text) {
+        el.toast.textContent = text;
+        el.toast.classList.add("show");
+        window.setTimeout(function () {
+          el.toast.classList.remove("show");
+        }, 1300);
+      }
+
+      function copyShareText() {
+        var text = state.shareText || "";
+        if (!text) {
+          showToast("没有可复制内容");
+          return;
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast("战绩文案已复制");
+          }).catch(function () {
+            fallbackCopy(text);
+          });
+          return;
+        }
+
+        fallbackCopy(text);
+      }
+
+      function fallbackCopy(text) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+
+        try {
+          var ok = document.execCommand("copy");
+          showToast(ok ? "战绩文案已复制" : "复制失败，请手动长按复制");
+        } catch (err) {
+          showToast("复制失败，请手动长按复制");
+        }
+
+        document.body.removeChild(textarea);
+      }
+
+      function render() {
+        el.score.textContent = String(Math.max(0, Math.floor(state.score)));
+        el.survive.textContent = formatTime(state.surviveTime);
+        el.best.textContent = String(state.best);
+
+        el.vWork.textContent = String(Math.floor(state.work));
+        el.vJoy.textContent = String(Math.floor(state.joy));
+        el.vSus.textContent = String(Math.floor(state.suspicion));
+
+        el.barWork.style.width = state.work + "%";
+        el.barJoy.style.width = state.joy + "%";
+        el.barSus.style.width = state.suspicion + "%";
+
+        el.eventTag.textContent = state.event.name || "待机中";
+        el.ticker.textContent = state.msg;
+
+        updateScene();
+      }
+
+      function failGame(reason) {
+        if (!state.running) return;
+        state.running = false;
+        state.failReason = reason;
+        state.title = awardTitle();
+        state.shareText = buildShareText();
+
+        var roundScore = Math.floor(state.score);
+        if (roundScore > state.best) {
+          saveBest(roundScore);
+          state.msg = "新纪录！" + roundScore + " 分";
+        } else {
+          state.msg = "挑战结束：" + reason;
+        }
+
+        el.resultTitle.textContent = "你是「" + state.title + "」";
+        el.resultReason.textContent = "失败原因：" + reason;
+        el.resultData.textContent = "本局 " + roundScore + " 分｜存活 " + state.surviveTime.toFixed(1) + " 秒｜最高分 " + state.best;
+        el.shareText.textContent = state.shareText;
+        el.overlay.classList.add("show");
+
+        render();
+      }
+
+      function tick(ts) {
+        if (!state.lastTick) {
+          state.lastTick = ts;
+        }
+
+        var dt = clamp((ts - state.lastTick) / 1000, 0, 0.08);
+        state.lastTick = ts;
+
+        if (state.running) {
+          state.surviveTime += dt;
+          state.intensity = clamp(1 + state.surviveTime / 40, 1, 2.35);
+
+          if (ts / 1000 >= state.nextEventAt) {
+            spawnEvent(ts / 1000);
+          }
+          if (state.event.endsAt > 0 && ts / 1000 >= state.event.endsAt) {
+            state.event = { type: "idle", name: "观察中", msg: "暂无异常", scene: "继续表演", endsAt: 0 };
+          }
+
+          applyCoreChange(dt);
+          applyEventEffect(dt);
+
+          if (state.combo > 0) {
+            state.score += dt * state.combo * 2.6;
+          }
+
+          applyBounds();
+          render();
+        }
+
+        window.requestAnimationFrame(tick);
+      }
+
+      function resetState() {
+        state.running = false;
+        state.holding = false;
+        state.score = 0;
+        state.surviveTime = 0;
+        state.work = 80;
+        state.joy = 70;
+        state.suspicion = 18;
+        state.intensity = 1;
+        state.safeStreak = 0;
+        state.combo = 0;
+        state.event = { type: "idle", name: "待机中", msg: "准备开始", scene: "等待中", endsAt: 0 };
+        state.nextEventAt = 0;
+        state.failReason = "";
+        state.title = "";
+        state.shareText = "";
+        state.msg = "长按按钮进入工作模式，松手就是摸鱼模式。";
+        el.overlay.classList.remove("show");
+        el.holdBtn.classList.remove("holding");
+        render();
+      }
+
+      function startGame() {
+        if (state.running) return;
+        el.overlay.classList.remove("show");
+        state.running = true;
+        state.holding = false;
+        state.score = 0;
+        state.surviveTime = 0;
+        state.work = 78;
+        state.joy = 72;
+        state.suspicion = 16;
+        state.intensity = 1;
+        state.safeStreak = 0;
+        state.combo = 0;
+        state.event = { type: "calm", name: "开局假安全", msg: "最容易贪刀的阶段来了", scene: "先别浪", endsAt: 0 };
+        state.nextEventAt = performance.now() / 1000 + randomBetween(1.4, 2.4);
+        state.msg = "开始了：按住装工作，松手摸鱼，别被抓。";
+        state.lastTick = performance.now();
+        render();
+      }
+
+      function setHolding(nextHolding) {
+        state.holding = nextHolding;
+        if (nextHolding) {
+          el.holdBtn.classList.add("holding");
+        } else {
+          el.holdBtn.classList.remove("holding");
+        }
+      }
+
+      function bindInput() {
+        var pressStart = function (evt) {
+          evt.preventDefault();
+          if (!state.running) return;
+          setHolding(true);
+        };
+
+        var pressEnd = function (evt) {
+          evt.preventDefault();
+          setHolding(false);
+        };
+
+        el.holdBtn.addEventListener("pointerdown", pressStart);
+        el.holdBtn.addEventListener("pointerup", pressEnd);
+        el.holdBtn.addEventListener("pointercancel", pressEnd);
+        el.holdBtn.addEventListener("pointerleave", function () {
+          if (state.holding) {
+            setHolding(false);
+          }
+        });
+
+        document.addEventListener("pointerup", function () {
+          if (state.holding) {
+            setHolding(false);
+          }
+        });
+
+        el.startBtn.addEventListener("click", startGame);
+        el.restartBtn.addEventListener("click", function () {
+          resetState();
+          startGame();
+        });
+
+        el.copyBtn.addEventListener("click", copyShareText);
+        el.closeBtn.addEventListener("click", function () {
+          el.overlay.classList.remove("show");
+        });
+      }
+
+      function init() {
+        readBest();
+        bindInput();
+        resetState();
+        render();
+        window.requestAnimationFrame(tick);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
